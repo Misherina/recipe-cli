@@ -29,25 +29,21 @@ recipe-cli/
 ├── src/
 │   └── recipecli/
 │       ├── factories/
-│       │   ├── __init__.py
-│       │   └── transformers.py
 │       ├── decorators/
-│       │   ├── __init__.py
-│       │   └── tools.py
 │       ├── analyzers/
-│       │   ├── __init__.py
-│       │   └── analyzer.py
 │       ├── pipeline/
-│       │   ├── __init__.py
-│       │   └── processor.py
 │       ├── __init__.py
 │       └── cli.py
 ├── tests/
 │   ├── __init__.py
 │   └── test_factories.py
 ├── data/
-│   └── ingredients.txt
+│   ├── ingredients.txt
+│   ├── empty.txt
+│   ├── invalid.txt
+│   └── app.log
 ├── examples/
+│   └── example_ingredients.txt
 ├── output/
 ├── main.py
 ├── pyproject.toml
@@ -234,3 +230,8 @@ Get-Content data/app.log -Encoding UTF8 -Tail 15
 Вариант: 13 (Closure_3)
 
 **Основа проекта:** лабораторная работа № 8, вариант 13.
+## 11. Репозиторий проекта
+
+Исходный код проекта размещён на GitHub:
+
+https://github.com/Misherina/recipe-cli
