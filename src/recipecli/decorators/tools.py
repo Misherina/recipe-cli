@@ -1,56 +1,50 @@
-"""Декораторы для контроля выполнения функций."""
+"""Декораторы логирования, подсчёта вызовов и повторных попыток."""
 
 import logging
+from collections.abc import Callable
 from functools import wraps
+from typing import Any, TypeVar, cast
+
+F = TypeVar("F", bound=Callable[..., Any])
 
 
-def log_calls(func):
-    """Записывает информацию о вызове функции в лог."""
-
+def log_calls(func: F) -> F:
+    """Логирует имя функции и факт успешного выполнения."""
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         logging.info("Вызов функции: %s", func.__name__)
-
         result = func(*args, **kwargs)
-
-        logging.info("Результат выполнения: %s", result)
+        logging.info("Функция %s завершена", func.__name__)
         return result
+    return cast(F, wrapper)
 
-    return wrapper
 
-
-def count_calls(func):
-    """Подсчитывает количество вызовов функции."""
-
+def count_calls(func: F) -> F:
+    """Подсчитывает количество вызовов декорированной функции."""
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         wrapper.call_count += 1
         return func(*args, **kwargs)
+    wrapper.call_count = 0  # type: ignore[attr-defined]
+    return cast(F, wrapper)
 
-    wrapper.call_count = 0
-    return wrapper
 
-
-def retry(times=3):
-    """Повторяет вызов функции при возникновении ошибки."""
-
+def retry(times: int = 3) -> Callable[[F], F]:
+    """Повторяет вызов функции при ValueError не более times раз."""
     if times < 1:
         raise ValueError("Количество попыток должно быть положительным")
 
-    def decorator(func):
-
+    def decorator(func: F) -> F:
         @wraps(func)
-        def wrapper(*args, **kwargs):
-            last_error = None
-
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            last_error: ValueError | None = None
             for _ in range(times):
                 try:
                     return func(*args, **kwargs)
                 except ValueError as error:
                     last_error = error
-
-            raise last_error
-
-        return wrapper
-
+            if last_error is not None:
+                raise last_error
+            raise RuntimeError("Повторные попытки не выполнены")
+        return cast(F, wrapper)
     return decorator

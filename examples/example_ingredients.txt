@@ -1,4 +1,1 @@
-﻿tomato
-potato
-carrot
-onion
+tomato\npotato\ncarrot\nonion\n
