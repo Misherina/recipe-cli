@@ -2,7 +2,10 @@
 """Главный модуль приложения Recipe CLI."""
 
 import argparse
+import sys
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent / "src"))
 from recipecli import (
     create_slicer,
     create_marinator,
