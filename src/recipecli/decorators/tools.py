@@ -46,7 +46,7 @@ def retry(times=3):
             for _ in range(times):
                 try:
                     return func(*args, **kwargs)
-                except Exception as error:
+                except ValueError as error:
                     last_error = error
 
             raise last_error

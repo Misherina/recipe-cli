@@ -56,8 +56,11 @@ def run_application(args):
             logging.error("Неподдерживаемый формат входного файла.")
             return 3
 
-        with input_path.open("r", encoding="utf-8-sig") as file:
+        with input_path.open("r", encoding="utf-8") as file:
             lines = file.readlines()
+
+        if lines:
+            lines[0] = lines[0].lstrip("\ufeff")
 
     except FileNotFoundError:
         print(f"Ошибка: файл не найден — {input_path}")
