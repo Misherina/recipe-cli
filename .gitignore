@@ -6,3 +6,5 @@ __pycache__/
 data/app.log
 data/empty.txt
 output/
+*.egg-info/
+data/test.csv
