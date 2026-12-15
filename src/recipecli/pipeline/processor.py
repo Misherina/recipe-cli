@@ -1,5 +1,8 @@
 """Класс для последовательной обработки ингредиентов."""
+
+
 class CookingPipeline:
+
     def __init__(self, operations):
         self.operations = list(operations)
 
@@ -8,7 +11,6 @@ class CookingPipeline:
 
         for operation in self.operations:
             result = operation(result)
-            print(f"После {operation.__name__}: {result}")
 
         return result
 

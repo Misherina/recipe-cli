@@ -1,18 +1,19 @@
-
 """Декораторы для контроля выполнения функций."""
 
-
+import logging
 from functools import wraps
 
 
 def log_calls(func):
-    """Выводит информацию о вызове функции."""
+    """Записывает информацию о вызове функции в лог."""
 
     @wraps(func)
     def wrapper(*args, **kwargs):
-        print(f"Вызов функции: {func.__name__}")
+        logging.info("Вызов функции: %s", func.__name__)
+
         result = func(*args, **kwargs)
-        print(f"Результат: {result}")
+
+        logging.info("Результат выполнения: %s", result)
         return result
 
     return wrapper
@@ -32,6 +33,9 @@ def count_calls(func):
 
 def retry(times=3):
     """Повторяет вызов функции при возникновении ошибки."""
+
+    if times < 1:
+        raise ValueError("Количество попыток должно быть положительным")
 
     def decorator(func):
 

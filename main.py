@@ -3,34 +3,70 @@
 
 import argparse
 import sys
-import logging
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent / "src"))
-from recipecli import (
-    create_slicer,
-    create_marinator,
-    create_heater,
-)
+from recipecli.cli import run_application
 
-logging.basicConfig(
-    filename="data/app.log",
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    encoding="utf-8"
-)
+
+def positive_float(value):
+    """Проверяет, что число больше нуля."""
+    try:
+        number = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            "Значение должно быть числом."
+        )
+
+    if number <= 0:
+        raise argparse.ArgumentTypeError(
+            "Значение должно быть больше нуля."
+        )
+
+    return number
+
+
+def positive_int(value):
+    """Проверяет, что целое число больше нуля."""
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            "Значение должно быть целым числом."
+        )
+
+    if number <= 0:
+        raise argparse.ArgumentTypeError(
+            "Значение должно быть больше нуля."
+        )
+
+    return number
 
 
 def create_parser():
+    """Создаёт парсер аргументов командной строки."""
     parser = argparse.ArgumentParser(
-        description="Обработка ингредиентов и рецептов."
+        description="CLI-утилита для обработки ингредиентов.",
+        epilog=(
+            "Примеры:\n"
+            "  python main.py -i data/ingredients.txt -m slice\n"
+            "  python main.py -i data/ingredients.txt -m slice --thickness 3\n"
+            "  python main.py -i data/ingredients.txt -m heat --temperature 200\n"
+            "  python main.py -i data/ingredients.txt -m marinate --sauce pesto -v"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter
     )
 
     parser.add_argument(
         "-i",
         "--input",
         required=True,
-        help="Путь к входному файлу с ингредиентами."
+        help="Путь к входному TXT-файлу с ингредиентами."
+    )
+
+    parser.add_argument(
+        "-o",
+        "--output",
+        default="output/result.txt",
+        help="Путь для сохранения результата."
     )
 
     parser.add_argument(
@@ -38,68 +74,47 @@ def create_parser():
         "--mode",
         choices=["slice", "marinate", "heat"],
         default="slice",
-        help="Режим обработки ингредиентов."
+        help="Режим обработки: slice, marinate или heat."
+    )
+
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="Включить подробный вывод."
+    )
+
+    parser.add_argument(
+        "--thickness",
+        type=positive_float,
+        default=5.0,
+        help="Толщина нарезки в мм (по умолчанию: 5)."
+    )
+
+    parser.add_argument(
+        "--temperature",
+        type=positive_int,
+        default=180,
+        help="Температура нагрева в градусах C (по умолчанию: 180)."
+    )
+
+    parser.add_argument(
+        "--sauce",
+        type=str,
+        default="tomato_sauce",
+        help="Название соуса для маринования."
     )
 
     return parser
 
 
 def main():
+    """Запускает приложение и возвращает код завершения."""
     parser = create_parser()
     args = parser.parse_args()
 
-    input_path = Path(args.input)
+    return run_application(args)
 
-    output_dir = Path("output")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    logging.info(f"Запуск программы. Файл: {input_path}, режим: {args.mode}")
-
-    try:
-        with input_path.open("r", encoding="utf-8") as file:
-            ingredients = [
-                line.strip()
-                for line in file
-                if line.strip()
-            ]
-    except FileNotFoundError:
-        logging.error(f"Файл не найден: {input_path}")
-        print(f"Ошибка: файл не найден — {input_path}")
-        sys.exit(1)
-
-    except PermissionError:
-        logging.error(f"Нет доступа для чтения файла: {input_path}")
-        print(f"Ошибка: нет доступа для чтения файла — {input_path}")
-        sys.exit(1)
-
-    if not ingredients:
-        logging.warning("Входной файл пустой.")
-        print("Предупреждение: файл пустой.")
-    if args.mode == "slice":
-        operation = create_slicer(5)
-
-    elif args.mode == "marinate":
-        operation = create_marinator("tomato_sauce")
-
-    else:
-        operation = create_heater(180)
-
-    result = operation(ingredients)
-
-    print("Исходные ингредиенты:", ingredients)
-    print("Результат обработки:", result)
-    output_path = output_dir / "result.txt"
-
-    try:
-        with output_path.open("w", encoding="utf-8") as file:
-            for ingredient in result:
-                file.write(ingredient + "\n")
-
-        print(f"Результат сохранён в файл: {output_path}")
-
-    except PermissionError:
-        logging.error(f"Нет доступа для записи в файл: {output_path}")
-        print(f"Ошибка: нет доступа для записи — {output_path}")
-        sys.exit(2)
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
