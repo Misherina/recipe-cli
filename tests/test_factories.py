@@ -71,6 +71,13 @@ class TestFactories(unittest.TestCase):
         ]
 
         self.assertEqual(result, expected)
+
+    def test_create_slicer_invalid_thickness(self):
+        with self.assertRaises(ValueError):
+            create_slicer(0)
+
+        with self.assertRaises(ValueError):
+            create_slicer(-5)
 class TestCookingPipeline(unittest.TestCase):
 
     def test_process(self):

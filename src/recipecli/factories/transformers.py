@@ -1,5 +1,7 @@
 """Фабрики функций для обработки ингредиентов."""
 def create_slicer(thickness):
+    if thickness <= 0:
+        raise ValueError("Толщина нарезки должна быть положительной")
     """Создаёт функцию для нарезки ингредиентов."""
 
     def slicer(ingredients):
