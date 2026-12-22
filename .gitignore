@@ -8,3 +8,5 @@ data/empty.txt
 output/
 *.egg-info/
 data/test.csv
+recipe-cli/
+data/output.txt
