@@ -34,7 +34,7 @@ def setup_logging(log_file: Path, verbose: bool = False) -> logging.Logger:
     console_handler.setFormatter(formatter)
 
     file_handler = logging.FileHandler(log_file, mode="a", encoding="utf-8")
-    file_handler.setLevel(level)
+    file_handler.setLevel(logging.DEBUG)
     file_handler.setFormatter(formatter)
 
     logger.addHandler(console_handler)

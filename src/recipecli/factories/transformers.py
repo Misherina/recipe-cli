@@ -1,4 +1,4 @@
-        """Фабрики функций-преобразователей для ингредиентов."""
+"""Фабрики функций-преобразователей для ингредиентов."""
 
 from collections.abc import Callable, Iterable
 from typing import TypeAlias
