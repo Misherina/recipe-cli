@@ -6,6 +6,7 @@
 import argparse
 import logging
 import math
+import sys
 from pathlib import Path
 from typing import Sequence
 
@@ -13,6 +14,7 @@ from .analyzers import Recipe
 from .decorators import log_calls
 from .factories import create_heater, create_marinator, create_slicer
 from .pipeline import CookingPipeline
+from .logger import setup_logging
 
 
 EXIT_OK = 0
@@ -112,19 +114,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return build_parser().parse_args(argv)
 
 
-def configure_logging() -> None:
-    """Настраивает журнал data/app.log в режиме дозаписи."""
-    log_path = Path("data") / "app.log"
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    logging.basicConfig(
-        filename=log_path,
-        filemode="a",
-        encoding="utf-8",
-        level=logging.INFO,
-        format="[%(asctime)s] [%(levelname)s] %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-        force=True,
-    )
+def configure_logging(verbose: bool = False) -> logging.Logger:
+    """Настраивает вывод журнала в консоль и data/app.log."""
+    return setup_logging(Path("data") / "app.log", verbose)
 
 
 def load_data(input_path: Path) -> list[str]:
@@ -156,6 +148,7 @@ def save_data(output_path: Path, ingredients: list[str]) -> None:
 
 def build_operations(args: argparse.Namespace, verbose: bool = False) -> list:
     """Создаёт только те фабрики, параметры которых передал пользователь."""
+    logger = logging.getLogger("recipecli")
     operations = []
     factories = (
         (args.thickness, create_slicer, "нарезка"),
@@ -168,25 +161,22 @@ def build_operations(args: argparse.Namespace, verbose: bool = False) -> list:
             if verbose:
                 operation = log_calls(operation)
             operations.append(operation)
-            logging.info(
+            logger.info(
                 "Добавлена операция %s; параметр=%s", label, value
             )
     if not operations:
-        logging.warning(
+        logger.warning(
             "Фильтры не заданы — данные возвращаются без изменений."
-        )
-        print(
-            "Предупреждение: фильтры не заданы, "
-            "данные останутся без изменений."
         )
     return operations
 
 
 def mode_process(data: list[str], args: argparse.Namespace) -> list[str]:
     """Обрабатывает данные через класс-конвейер и фабрики ЛР 8."""
+    logger = logging.getLogger("recipecli")
     operations = build_operations(args, args.verbose)
     result = CookingPipeline(operations).process(data)
-    logging.info(
+    logger.info(
         "Режим process завершён: %d элементов", len(result)
     )
     return result
@@ -196,12 +186,13 @@ def mode_analyze(
     data: list[str], args: argparse.Namespace
 ) -> tuple[list[str], list[str]]:
     """Применяет операции через анализатор Recipe и возвращает историю."""
+    logger = logging.getLogger("recipecli")
     operations = build_operations(args, args.verbose)
     analyzer = Recipe(data)
     result = list(data)
     for operation in operations:
         result = analyzer(operation)
-        logging.info(
+        logger.info(
             "Анализатор применил %s; элементов после операции: %d",
             operation.__name__, len(analyzer)
         )
@@ -226,15 +217,16 @@ def mode_stats(data: list[str]) -> dict[str, int | float]:
 def run_application(args: argparse.Namespace) -> int:
     """Выполняет выбранный режим приложения и возвращает код выхода."""
     try:
-        configure_logging()
+        configure_logging(args.verbose)
     except OSError as error:
-        print(f"Ошибка настройки журнала: {error}")
+        sys.stderr.write(f"Ошибка настройки журнала: {error}\n")
         return EXIT_OUTPUT_ERROR
 
+    logger = logging.getLogger("recipecli")
     input_path = Path(args.input)
     output_path = Path(args.output)
-    logging.info("Запуск Recipe CLI, версия 1.0.0")
-    logging.info(
+    logger.info("Запуск Recipe CLI, версия 1.0.0")
+    logger.info(
         "Аргументы: input=%s output=%s mode=%s verbose=%s "
         "thickness=%s sauce=%s temperature=%s",
         input_path, output_path, args.mode, args.verbose,
@@ -245,40 +237,35 @@ def run_application(args: argparse.Namespace) -> int:
         data = load_data(input_path)
     except FileNotFoundError:
         message = f"Ошибка: файл не найден — {input_path}"
-        print(message)
-        logging.error(message)
+        logger.error(message)
         return EXIT_INPUT_ERROR
     except IsADirectoryError:
         message = f"Ошибка: вместо файла указана папка — {input_path}"
-        print(message)
-        logging.error(message)
+        logger.error(message)
         return EXIT_INPUT_ERROR
     except PermissionError:
         message = f"Ошибка: нет прав на чтение — {input_path}"
-        print(message)
-        logging.error(message)
+        logger.error(message)
         return EXIT_INPUT_ERROR
     except ValueError as error:
         message = f"Ошибка формата входных данных: {error}"
-        print(message)
-        logging.error(message)
+        logger.error(message)
         return EXIT_FORMAT_ERROR
     except OSError as error:
         message = f"Ошибка чтения файла: {error}"
-        print(message)
-        logging.exception(message)
+        logger.exception(message)
         return EXIT_INPUT_ERROR
 
-    logging.info("Загружен файл: %s (%d ингредиентов)", input_path, len(data))
+    logger.info("Загружен файл: %s (%d ингредиентов)", input_path, len(data))
     if not data:
-        print(
+        logger.warning(
             "Предупреждение: входной файл пуст; "
             "обработка продолжена с пустыми данными."
         )
-        logging.warning("Входной файл пуст.")
+        logger.warning("Входной файл пуст.")
     if args.verbose:
-        print(f"Загружено ингредиентов: {len(data)}")
-        print(f"Исходные данные: {data}")
+        logger.debug("Загружено ингредиентов: %d", len(data))
+        logger.debug("Исходные данные: %s", data)
 
     history: list[str] = []
     try:
@@ -286,29 +273,28 @@ def run_application(args: argparse.Namespace) -> int:
             result = mode_process(data, args)
         elif args.mode == "analyze":
             result, history = mode_analyze(data, args)
-            print(f"История операций: {history}")
-            print(f"Количество элементов: {len(result)}")
+            logger.info("История операций: %s", history)
+            logger.info("Количество элементов: %d", len(result))
         else:
             stats = mode_stats(data)
             for label, value in stats.items():
-                print(f"{label}: {value}")
-            logging.info("Фильтры не применялись: выбран режим stats.")
-            logging.info("Статистика рассчитана: %s", stats)
-            logging.info("Сохранение файла не требуется для режима stats.")
-            logging.info("Работа приложения завершена с кодом 0.")
+                logger.info("%s: %s", label, value)
+            logger.info("Фильтры не применялись: выбран режим stats.")
+            logger.info("Статистика рассчитана: %s", stats)
+            logger.info("Сохранение файла не требуется для режима stats.")
+            logger.info("Работа приложения завершена с кодом 0.")
             return EXIT_OK
     except (TypeError, ValueError) as error:
         message = f"Ошибка обработки данных: {error}"
-        print(message)
-        logging.exception(message)
+        logger.exception(message)
         return EXIT_FORMAT_ERROR
 
     if args.verbose:
-        print(f"Результат: {result}")
-        logging.info(
+        logger.debug("Результат: %s", result)
+        logger.debug(
             "Подробный режим: результат содержит %d элементов", len(result)
         )
-    logging.info(
+    logger.info(
         "Обработка завершена; элементов после обработки: %d", len(result)
     )
 
@@ -316,18 +302,15 @@ def run_application(args: argparse.Namespace) -> int:
         save_data(output_path, result)
     except PermissionError:
         message = f"Ошибка: нет прав на запись — {output_path}"
-        print(message)
-        logging.error(message)
+        logger.error(message)
         return EXIT_OUTPUT_ERROR
     except OSError as error:
         message = f"Ошибка сохранения результата: {error}"
-        print(message)
-        logging.exception(message)
+        logger.exception(message)
         return EXIT_OUTPUT_ERROR
 
-    print(f"Результат сохранён: {output_path}")
-    logging.info("Результат сохранён: %s", output_path)
-    logging.info("Работа приложения завершена с кодом 0.")
+    logger.info("Результат сохранён: %s", output_path)
+    logger.info("Работа приложения завершена с кодом 0.")
     return EXIT_OK
 
 

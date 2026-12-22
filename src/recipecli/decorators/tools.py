@@ -9,13 +9,16 @@ F = TypeVar("F", bound=Callable[..., Any])
 
 
 def log_calls(func: F) -> F:
-    """Логирует имя функции и факт успешного выполнения."""
+    """Записывает DEBUG-сообщения о вызове и завершении функции."""
+    logger = logging.getLogger("recipecli")
+
     @wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
-        logging.info("Вызов функции: %s", func.__name__)
+        logger.debug("Вызов функции: %s", func.__name__)
         result = func(*args, **kwargs)
-        logging.info("Функция %s завершена", func.__name__)
+        logger.debug("Функция %s завершена", func.__name__)
         return result
+
     return cast(F, wrapper)
 
 

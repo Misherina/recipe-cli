@@ -29,7 +29,7 @@ class TestDecorators(unittest.TestCase):
         def sample():
             return "ok"
 
-        with self.assertLogs(level="INFO") as captured:
+        with self.assertLogs("recipecli", level="DEBUG") as captured:
             self.assertEqual(sample(), "ok")
         self.assertTrue(any("Вызов функции" in line for line in captured.output))
 

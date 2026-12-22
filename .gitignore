@@ -10,3 +10,6 @@ output/
 data/test.csv
 recipe-cli/
 data/output.txt
+# Файлы профилирования Python
+*.prof
+*.out
