@@ -65,26 +65,104 @@ recipe-cli/
 
 ## 4. Требования к Python и установка
 
-Требуется Python 3.10 или новее. Внешние зависимости отсутствуют.
+Для запуска проекта необходимы:
+
+- Python версии 3.10 или выше.
+- Операционная система Windows, Linux или macOS.
+
+
+2. Скачивание проекта
+
+1. Открыть репозиторий: https://github.com/Misherina/recipe-cli
+2. Нажать зелёную кнопку Code.
+3. Выбрать Download ZIP.
+4. Распаковать скачанный архив в удобную папку.
+
+3. Открытие папки проекта
+
+Открыть терминал (PowerShell или CMD) в распакованной папке "recipe-cli".
+
+4. Создание виртуального окружения
+
+Выполнить команду:
 
 ```bash
 python -m venv .venv
 ```
 
-Windows PowerShell:
+5. Активация виртуального окружения
 
-```powershell
-.venv\Scripts\Activate.ps1
-python -m pip install -e .
+Windows (CMD):
+
+```bash
+.venv\Scripts\activate.bat
 ```
 
-Linux/macOS:
+Windows (PowerShell):
+
+```bash
+.venv\Scripts\Activate.ps1
+```
+
+Linux / macOS:
 
 ```bash
 source .venv/bin/activate
+```
+
+6. Установка проекта
+
+```bash
 python -m pip install -e .
 ```
 
+7. Проверка установки
+
+Посмотреть доступные параметры:
+
+```bash
+python main.py --help
+```
+
+8. Запуск программы
+
+Обработка ингредиентов:
+
+```bash
+python main.py -i data/input.txt -m process --thickness 3
+```
+
+Анализ ингредиентов:
+
+```bash
+python main.py -i data/input.txt -m analyze --sauce pesto
+```
+
+Получение статистики:
+
+```bash
+python main.py -i data/input.txt -m stats
+```
+
+9. Запуск автоматических тестов
+
+```bash
+python -m unittest discover tests -v
+```
+
+При успешном выполнении в конце появится сообщение "OK".
+
+10. Завершение работы
+
+Для выхода из виртуального окружения выполнить:
+
+deactivate
+
+Примечание
+
+Входные данные находятся в папке "data/". Для запуска программы используется файл "data/input.txt".
+
+Результаты обработки сохраняются в выходной файл, указанный параметром "--output" или используемый по умолчанию.
 Также приложение можно запускать из корня проекта напрямую: `main.py` добавляет каталог `src` в путь импорта.
 
 ## 5. Режимы работы
